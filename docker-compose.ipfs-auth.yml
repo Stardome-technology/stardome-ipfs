@@ -39,7 +39,7 @@ name: stardome-ipfs
 
 services:
   sead-core:
-    image: ghcr.io/stardome-technology/stardome-sead/sead-core:0.1.0@sha256:49bf9b7c2b462de6458a3b3d9280414a2a195eb768a17a9ece8b3b269dab0a17
+    image: ghcr.io/stardome-technology/stardome-sead/sead-core:1.4.2@sha256:bdcca922c06210b09f22252a4775e339b68e02b347ad128ad35f754232976b5c
     # No public ports — gRPC-only, reachable on sead-network via the gateway
     volumes:
       - sead_data:/data
@@ -107,7 +107,7 @@ services:
   # host.docker.internal (172.17.0.1) cannot reach IPFS, which binds
   # loopback-only (/ip4/127.0.0.1/tcp/5001).
   pin-replicator:
-    image: ghcr.io/stardome-technology/stardome-sead/pin-replicator:latest
+    image: ghcr.io/stardome-technology/stardome-sead/pin-replicator:1.4.2@sha256:93cb24aa35d91767c06effd32b2e149288a95b2e10d3779412d51dc297cc21ab
     network_mode: host
     volumes:
       - sead_data:/data
