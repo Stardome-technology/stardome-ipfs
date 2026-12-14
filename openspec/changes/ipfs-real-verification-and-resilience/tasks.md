@@ -1,0 +1,49 @@
+# Tasks
+
+## Phase 1 — Compose changes
+
+- [ ] 1.1 `docker-compose.ipfs-auth.yml`: drop `--fake-verification` from the
+      sead-core command (line ~49).
+- [ ] 1.2 Add `restart: unless-stopped` to sead-core, pin-replicator, gateway.
+- [ ] 1.3 `docker compose config` renders clean; compose lint in review.
+
+**Quality gate 1:** `docker compose config` on the changed file matches
+expectation (no flag, three restart policies); diff is minimal.
+
+## Phase 2 — Docs
+
+- [ ] 2.1 `SETUP.md`: "Verification posture" section — edge_commit verified by
+      sead-core against `edge_keys` (projection must be populated/current —
+      audit procedure one-liner), pin tokens verified by gateway
+      `/auth/verify` (note: real pin verification arrives with gateway
+      ≥0.2.0), nginx gates `/api/v0/add` + `pin/add`.
+- [ ] 2.2 `README.md`: one-line pointer to the posture section; remove any
+      wording implying tokens are verified with the org key.
+
+**Quality gate 2:** docs match the live compose after Phase 1.
+
+## Phase 3 — Staged rollout (ipfs2 → ipfs1)
+
+- [ ] 3.1 Pre-check ipfs2: `edge_keys` projection 3/3 MATCH (re-run audit
+      one-liner), stack healthy.
+- [ ] 3.2 ipfs2: pull branch on host, `docker compose up -d`; confirm no
+      `FAKE VERIFICATION` in sead-core logs; one real edge_commit accepted;
+      restart policy smoke (`docker stop <sead-core>` → auto-restart? note:
+      manual stop is not auto-restarted — test via daemon restart or
+      `docker kill` instead).
+- [ ] 3.3 Soak one pin/commit cycle on ipfs2 (no `ERR_INVALID_SIGNATURE` from
+      known-good edges; pin-replicator retry behavior on rejection checked).
+- [ ] 3.4 ipfs1: repeat 3.1–3.2.
+
+**Quality gate 3:** both nodes running real verification, evidence (log
+excerpts) in the PR.
+
+## Phase 4 — Gateway bump (blocked on gateway-real-xmss-verification release)
+
+- [ ] 4.1 When `gateway:0.2.0` (or later with real XMSS verify) is published:
+      bump the compose gateway digest, same staged rollout.
+- [ ] 4.2 Update SETUP.md posture section: pin verification no longer
+      "in arrival".
+
+**Quality gate 4:** forged pin token rejected at nginx gate on ipfs2 (test
+evidence), valid edge-service pin accepted.
