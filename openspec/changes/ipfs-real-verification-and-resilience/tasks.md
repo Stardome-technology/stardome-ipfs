@@ -2,10 +2,10 @@
 
 ## Phase 1 — Compose changes
 
-- [ ] 1.1 `docker-compose.ipfs-auth.yml`: drop `--fake-verification` from the
+- [x] 1.1 `docker-compose.ipfs-auth.yml`: drop `--fake-verification` from the
       sead-core command (line ~49).
-- [ ] 1.2 Add `restart: unless-stopped` to sead-core, pin-replicator, gateway.
-- [ ] 1.3 `docker compose config` renders clean; compose lint in review.
+- [x] 1.2 Add `restart: unless-stopped` to sead-core, pin-replicator, gateway.
+- [x] 1.3 `docker compose config` renders clean; compose lint in review.
       Verified: `docker compose -f docker-compose.ipfs-auth.yml config` exits 0
       with empty stderr; rendered output contains no `--fake-verification` and
       exactly three `restart: unless-stopped` (sead-core, gateway,
@@ -18,7 +18,7 @@ expectation (no flag, three restart policies); diff is minimal.
 
 ## Phase 2 — Docs
 
-- [ ] 2.1 `SETUP.md`: "Verification posture" section — edge_commit verified by
+- [x] 2.1 `SETUP.md`: "Verification posture" section — edge_commit verified by
       sead-core against `edge_keys` (projection must be populated/current —
       audit procedure one-liner), pin tokens verified by gateway
       `/auth/verify` (note: real pin verification arrives with gateway
@@ -32,7 +32,7 @@ expectation (no flag, three restart policies); diff is minimal.
       `status:"authorized"` + `edge_pk_hex` MATCH vs the edge_authorization
       event, 404 = no active key). The existing "What verification actually
       checks" note now cross-references the stub status.
-- [ ] 2.2 `README.md`: one-line pointer to the posture section; remove any
+- [x] 2.2 `README.md`: one-line pointer to the posture section; remove any
       wording implying tokens are verified with the org key.
       Done: README.md gained a one-line pointer to SETUP.md's
       "Verification posture" section (next to the setup-guide reference), and
