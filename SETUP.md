@@ -33,7 +33,7 @@ its enforcing component, and what it checks:
 | Layer | Enforced by | What is checked |
 |---|---|---|
 | Request admission | Nginx (`auth_request`) | Only `POST /api/v0/add` and `POST /api/v0/pin/add` are proxied; every other Kubo RPC returns `403`. Each admitted request is gated by an auth subrequest to the gateway's `/auth/verify`. |
-| Pin tokens | Gateway `/auth/verify` | Resolves the org key from `org_genesis` via sead-core, then expiry/skew, scope (`ipfs_pin`), optional audience/action and `payload_hash` bindings. **Note:** with the pinned gateway `0.1.0` the XMSS signature step is a stub — real pin-token verification arrives with gateway ≥0.2.0 (the compose digest bump is tracked separately). |
+| Pin tokens | Gateway `/auth/verify` | Resolves the org key from `org_genesis` via sead-core, then expiry/skew, scope (`ipfs_pin`), optional audience/action and `payload_hash` bindings. **Note:** the pinned gateway `0.2.0` performs real XMSS pin-token signature verification — there is no stub. |
 | `edge_commit` events | sead-core | Every `edge_commit` envelope is XMSS-signature-verified against the referenced edge authorization in the `edge_keys` projection; a bad signature is rejected fail-closed with `ERR_INVALID_SIGNATURE` (403) and nothing is stored. |
 
 The production compose runs sead-core **without** `--fake-verification`. A
@@ -354,7 +354,7 @@ then POST it to the local sead-core via the gateway.
 > `org_genesis`) → signature → expiry/skew → scope → optional
 > audience/action and `payload_hash` bindings. The edge registry is **never**
 > consulted — this is why `edge_authorization` is optional for pinning here.
-> (With the pinned gateway `0.1.0` the signature step is a stub — see
+> (The pinned gateway `0.2.0` performs real XMSS signature verification — see
 > [Verification posture](#verification-posture).)
 
 #### Generate the envelope (on a secure machine)

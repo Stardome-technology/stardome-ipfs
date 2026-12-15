@@ -103,8 +103,15 @@ excerpts) in the PR.
       `0.2.0`, OCI multi-arch index). `docker compose config` parses and
       resolves the new pin. Staged rollout / soak evidence tracked under
       gateway change `gateway-real-xmss-verification` 4.3 and gate 4 below.
-- [ ] 4.2 Update SETUP.md posture section: pin verification no longer
+- [x] 4.2 Update SETUP.md posture section: pin verification no longer
       "in arrival".
+      Done: SETUP.md "Verification posture" table row and the org-genesis
+      blockquote now state the pinned gateway `0.2.0`
+      (`0.2.0@sha256:5043513327a4287ac317408dd127cd4f0d07b213019a0a55f034dde4153d9f17`)
+      performs real XMSS pin-token signature verification — no stub wording
+      remains (`git grep -n "0\.1\.0" SETUP.md README.md` clean of gateway
+      stub references; remaining README `v0.1.0` hits are the unrelated
+      uid-10001 image upgrade history).
 
 **Quality gate 4:** forged pin token rejected at nginx gate on ipfs2 (test
 evidence), valid edge-service pin accepted.
