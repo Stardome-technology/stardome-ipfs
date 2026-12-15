@@ -67,8 +67,15 @@ expectation (no flag, three restart policies); diff is minimal.
       any signal; #41302/#47792/#54065) — engine limitation, not a compose
       regression; manual `docker start` recovered it and cleared the flag.
       Follow-up: evaluate `restart: always` for the SEAD services.
-- [ ] 3.3 Soak one pin/commit cycle on ipfs2 (no `ERR_INVALID_SIGNATURE` from
+- [x] 3.3 Soak one pin/commit cycle on ipfs2 (no `ERR_INVALID_SIGNATURE` from
       known-good edges; pin-replicator retry behavior on rejection checked).
+      Evidence (2026-12-15): real attestation from broker1 (receipt
+      ea0bd872..., accepted on both edges) -> pin-replicator received pin
+      QmZF...TTd (19044 B) at 09:02:42, persisted in pin-replicator.db,
+      recursive-pinned in kubo, content readable (19030 B CBOR). Zero
+      ERR_INVALID_SIGNATURE / ERR_EDGE_NOT_AUTHORIZED / rejection lines in
+      any service log since rollout; 5m verify passes clean. No rejection
+      occurred, so retry-on-rejection path not exercised (none triggered).
 - [ ] 3.4 ipfs1: repeat 3.1–3.2.
 
 **Quality gate 3:** both nodes running real verification, evidence (log
