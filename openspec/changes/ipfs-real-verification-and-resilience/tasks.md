@@ -68,8 +68,15 @@ excerpts) in the PR.
 
 ## Phase 4 — Gateway bump (blocked on gateway-real-xmss-verification release)
 
-- [ ] 4.1 When `gateway:0.2.0` (or later with real XMSS verify) is published:
+- [x] 4.1 When `gateway:0.2.0` (or later with real XMSS verify) is published:
       bump the compose gateway digest, same staged rollout.
+      Done: gateway 0.2.0 published (tag v0.2.0, GitLab pipeline green);
+      `docker-compose.ipfs-auth.yml` gateway image bumped to
+      `0.2.0@sha256:5043513327a4287ac317408dd127cd4f0d07b213019a0a55f034dde4153d9f17`
+      (digest independently verified against the GHCR registry manifest for
+      `0.2.0`, OCI multi-arch index). `docker compose config` parses and
+      resolves the new pin. Staged rollout / soak evidence tracked under
+      gateway change `gateway-real-xmss-verification` 4.3 and gate 4 below.
 - [ ] 4.2 Update SETUP.md posture section: pin verification no longer
       "in arrival".
 
