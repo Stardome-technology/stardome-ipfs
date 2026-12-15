@@ -40,6 +40,7 @@ name: stardome-ipfs
 services:
   sead-core:
     image: ghcr.io/stardome-technology/stardome-sead/sead-core:1.4.2@sha256:bdcca922c06210b09f22252a4775e339b68e02b347ad128ad35f754232976b5c
+    restart: unless-stopped
     # No public ports — gRPC-only, reachable on sead-network via the gateway
     volumes:
       - sead_data:/data
@@ -57,6 +58,7 @@ services:
 
   gateway:
     image: ghcr.io/stardome-technology/stardome-sead-gateway:0.1.0@sha256:5f9046952a2f3c7bd789996ef8c473659d53973447da099111a4b66ce185414f
+    restart: unless-stopped
     ports:
       - "127.0.0.1:30080:30080"
     environment:
@@ -108,6 +110,7 @@ services:
   # loopback-only (/ip4/127.0.0.1/tcp/5001).
   pin-replicator:
     image: ghcr.io/stardome-technology/stardome-sead/pin-replicator:1.4.2@sha256:93cb24aa35d91767c06effd32b2e149288a95b2e10d3779412d51dc297cc21ab
+    restart: unless-stopped
     network_mode: host
     volumes:
       - sead_data:/data
