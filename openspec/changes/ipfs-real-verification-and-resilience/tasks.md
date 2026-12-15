@@ -45,8 +45,15 @@ expectation (no flag, three restart policies); diff is minimal.
 
 ## Phase 3 — Staged rollout (ipfs2 → ipfs1)
 
-- [ ] 3.1 Pre-check ipfs2: `edge_keys` projection 3/3 MATCH (re-run audit
+- [x] 3.1 Pre-check ipfs2: `edge_keys` projection 3/3 MATCH (re-run audit
       one-liner), stack healthy.
+      Verified 2026-12-15 (operator lane, laptop -> ipfs2:2214): stack healthy
+      (sead-core/gateway healthy, pin-replicator up, ipfs healthy); projection
+      holds exactly 3 rows, 0 revoked, 0 expired; gateway
+      `GET /edges/<org>/<edge>` returns `status:"authorized"` with `edge_pk_hex`
+      byte-identical to the projection for all three (3/3 MATCH); no
+      edge_keys/missing_dependency/ERR_EDGE_NOT_AUTHORIZED lines in 2 h of
+      sead-core logs. Evidence mirrored on kanban card t_bebf4c63.
 - [ ] 3.2 ipfs2: pull branch on host, `docker compose up -d`; confirm no
       `FAKE VERIFICATION` in sead-core logs; one real edge_commit accepted;
       restart policy smoke (`docker stop <sead-core>` → auto-restart? note:
