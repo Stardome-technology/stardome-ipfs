@@ -23,6 +23,15 @@ expectation (no flag, three restart policies); diff is minimal.
       audit procedure one-liner), pin tokens verified by gateway
       `/auth/verify` (note: real pin verification arrives with gateway
       ≥0.2.0), nginx gates `/api/v0/add` + `pin/add`.
+      Done: SETUP.md gained a "Verification posture" section (three-layer
+      table: nginx admission gate, gateway `/auth/verify` with the 0.1.0
+      stub note, sead-core `edge_commit` fail-closed verification) plus a
+      precondition subsection with the audit one-liner
+      `curl -s http://localhost:30080/edges/<org_id_hex>/<edge_id_hex>`
+      (endpoint confirmed against the gateway `CoreEdges` handler:
+      `status:"authorized"` + `edge_pk_hex` MATCH vs the edge_authorization
+      event, 404 = no active key). The existing "What verification actually
+      checks" note now cross-references the stub status.
 - [ ] 2.2 `README.md`: one-line pointer to the posture section; remove any
       wording implying tokens are verified with the org key.
 
