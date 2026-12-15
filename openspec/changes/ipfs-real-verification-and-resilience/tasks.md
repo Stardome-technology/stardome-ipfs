@@ -34,6 +34,12 @@ expectation (no flag, three restart policies); diff is minimal.
       checks" note now cross-references the stub status.
 - [ ] 2.2 `README.md`: one-line pointer to the posture section; remove any
       wording implying tokens are verified with the org key.
+      Done: README.md gained a one-line pointer to SETUP.md's
+      "Verification posture" section (next to the setup-guide reference), and
+      the SEAD Auth Stack intro no longer claims tokens are validated against
+      org public keys — it now states the real split (gateway gates pin
+      requests at `/auth/verify`; sead-core verifies `edge_commit` events
+      against edge authorizations).
 
 **Quality gate 2:** docs match the live compose after Phase 1.
 
