@@ -124,18 +124,26 @@ stardome_attestation = {
 
 ### Token format
 
-See [sead_auth_token_v1.0.0.cddl](https://github.com/Stardome-technology/stardome-cbor-schemes/blob/main/sead_auth_token_v1.0.0.cddl)
+Two schema versions apply:
 
-CBOR map with:
-- `org_id` — organization identifier
-- `scope` — `"ipfs_pin"`
-- `expiry` — UNIX timestamp
-- `nonce` — random bytes
-- `signature` — XMSS signature over canonical CBOR of fields 1-4
-- `payload_hash` (optional) — binds token to a specific artifact
+- [sead_auth_token_v1.0.0.cddl](https://github.com/Stardome-technology/stardome-cbor-schemes/blob/main/sead_auth_token_v1.0.0.cddl)
+  — **org-wide** tokens. CBOR map with:
+  - `org_id` — organization identifier
+  - `scope` — `"ipfs_pin"`
+  - `expiry` — UNIX timestamp
+  - `nonce` — random bytes
+  - `signature` — XMSS signature over canonical CBOR of fields 1-4
+  - `payload_hash` (optional) — binds token to a specific artifact
+- [sead_auth_token_v1.1.0.cddl](https://github.com/Stardome-technology/stardome-cbor-schemes/blob/main/sead_auth_token_v1.1.0.cddl)
+  — adds `edge_id` (field 9). The presence of field 9 is the version gate:
+  when present the token is a **per-edge token** and the signature covers
+  fields 1-4, 8 and 9 (`payload_hash` and `edge_id` are inside the signed
+  set); the verifier resolves the edge's **token key** by `(org_id, edge_id)`.
+  When field 9 is absent the token is org-wide and keeps v1.0.0 semantics
+  (signature over fields 1-4, verified with the org key).
 
 Token is **base64url-encoded** CBOR (`RFC 4648 §5`, no padding) and passed
-as `Authorization: Bearer <token>`.
+as `Authorization: Bearer ***
 
 ## Retrieval model (verification)
 
@@ -224,7 +232,7 @@ ownership of `sead.db` and its `-wal`/`-shm` sidecars.
 > The PAT needs only `read:packages` scope.
 
 The compose file (`docker-compose.ipfs-auth.yml`) runs three services:
-- **sead-core** — event store and org/edge key resolution (gRPC-only)
+- **sead-core** — event store and org, edge AND token key resolution (gRPC-only)
 - **gateway** — serves `/auth/verify` for Nginx `auth_request`; proxies `/events`, `/orgs/{id}` to sead-core over gRPC
 - **pin-replicator** — bilateral pin replication between node operators
 
@@ -246,7 +254,12 @@ location = /auth {
 ### Bootstrap genesis events
 
 The `OrgGenesis` events must already be registered in
-`sead-core` from your existing SEAD deployment. Verify they are present:
+`sead-core` from your existing SEAD deployment. For **per-edge** pins, the
+edge's `edge_authorization` **and** `token_signing_key_authorization`
+(event 12) must also be registered — in that order after genesis (per-edge
+pin tokens are signed by the edge's token key since SEAD 1.4.0; without
+event 12 they are rejected with `no_active_token_key`). Verify they are
+present:
 
 ```bash
 # This IPFS auth stack does NOT set SEAD_AUTH_SECRET (the gateway is
@@ -271,9 +284,12 @@ If not, follow the [stardome-sead bootstrap guide](https://github.com/Stardome-t
 For which registry events this node needs (including rotation), see the [registry-event matrix](SETUP.md#which-registry-events-this-node-needs).
 
 When an org key is rotated or compromised, post an `org_key_revoke` event so
-this node stops accepting tokens signed by the old key. The envelope is
-**generated on the org's secure laptop** with the `gen-bootstrap` tool (signed
-by the current active org key) — full procedure and flags in the
+this node stops accepting tokens signed by the old key. **Since SEAD 1.4.3
+this revocation cascades permanently to all edge and token keys of the org
+(finality): per-edge pins stop too, and the cascade is not undone by later
+events.** The envelope is **generated on the org's secure laptop** with the
+`gen-bootstrap` tool (signed by the current active org key) — full procedure
+and flags in the
 [stardome-sead Key revocation guide](https://github.com/Stardome-technology/stardome-sead/blob/main/docs/bootstrap-genesis.md#key-revocation).
 
 The **POST differs from the standalone-gateway guide** on this node: the IPFS
@@ -294,16 +310,31 @@ curl -s http://localhost:30080/orgs/<old_org_id_hex>
 # Expected: {"status":"inactive", ...}
 ```
 
+(The `inactive` expectation is grounded in sead-core: `GetOrgKey` returns
+`status: "inactive"` when no active org key exists — `resp->set_status("inactive")`
+in `CoreServiceImpl::GetOrgKey`, `src/sead-core/grpc_server.cpp` at v1.4.3.)
+
 > Using `https://localhost:30080` here fails with
 > `SSL routines::wrong version number` — that is the plain-HTTP gateway being
 > spoken to as TLS, not a certificate problem. This stack sets no
 > `GATEWAY_TLS_ENABLED`, so the gateway serves plaintext on `:30080`.
 
-**Rotation ordering.** If the replacement org key has a **new** `org_id`
-(a fresh keypair), post the new genesis **first**, then revoke the old key —
-zero gap where the org is inactive for pinning. If you keep the **same**
-`org_id`, you must revoke **first**, then post the new genesis (the duplicate
-gate rejects a second active key for the same `org_id`).
+**Rotation ordering.** Rotation **always** means a **new** `org_id` (a fresh
+keypair): `sead-core` requires `org_id == SHAKE256(org_pk)`, so a new key can
+never keep the old `org_id` — it would be rejected. With a new `org_id`, post
+the new genesis **first**, then revoke the old key — zero gap where the org is
+inactive for pinning. Note that "pins don't stop" holds **only for org-wide
+tokens**: for per-edge pins you must also post the new `edge_authorization`
+**and** `token_signing_key_authorization` (event 12) for each edge to this
+node under the new org **before** revoking the old key, or per-edge pins stop
+at the revoke (the 1.4.3 cascade to edge/token keys is permanent).
+
+> **Same-key case (module ceremony).** Revoking and re-posting genesis with
+> the **same** keypair is **not** a rotation. Since 1.4.3 the revoke
+> permanently revokes all the org's edge and token keys, and the re-genesis
+> **re-arms the revoked key** — even a stolen one. Both effects make this path
+> unsafe for routine rotation; treat it as a deliberate ceremony-level
+> operation only.
 
 ## Token generation
 
@@ -327,9 +358,9 @@ IPFS node (e.g., via SSH pipe or mounted secret) and use it in API calls.
 
 Before deploying this auth stack, you must have:
 
-1. **A running SEAD org** — sead-core with registered `OrgGenesis` and `EdgeAuthorization` events
+1. **A running SEAD org** — sead-core with registered `OrgGenesis`, and (for per-edge pins) `EdgeAuthorization` + `TokenSigningKeyAuthorization` (event 12) events
 2. **The org_id** — the organization identifier (hex) from keygen output
-3. **A way to generate tokens** — the `gen-token` tool (see [stardome-sead](https://github.com/Stardome-technology/stardome-sead) docs) or an edge-service that holds the org signing key
+3. **A way to generate tokens** — the `gen-token` tool signs **org-wide** tokens with the org key (see [stardome-sead](https://github.com/Stardome-technology/stardome-sead) docs); an edge-service signs **per-edge** tokens with the edge's token key (since 1.4.0 the edge-service does not hold the org signing key)
 
 All of these come from an existing SEAD deployment. If you don't have them
 yet, follow the [stardome-sead bootstrap guide](https://github.com/Stardome-technology/stardome-sead/blob/main/docs/bootstrap-genesis.md) first.

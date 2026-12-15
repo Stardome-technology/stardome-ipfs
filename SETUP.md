@@ -33,7 +33,7 @@ its enforcing component, and what it checks:
 | Layer | Enforced by | What is checked |
 |---|---|---|
 | Request admission | Nginx (`auth_request`) | Only `POST /api/v0/add` and `POST /api/v0/pin/add` are proxied; every other Kubo RPC returns `403`. Each admitted request is gated by an auth subrequest to the gateway's `/auth/verify`. |
-| Pin tokens | Gateway `/auth/verify` | Resolves the org key from `org_genesis` via sead-core, then expiry/skew, scope (`ipfs_pin`), optional audience/action and `payload_hash` bindings. **Note:** the pinned gateway `0.2.0` performs real XMSS pin-token signature verification — there is no stub. |
+| Pin tokens | Gateway `/auth/verify` | Resolves the signing key from sead-core — the **org key** from `org_genesis` for org-wide tokens, or the edge's **token key** from `token_signing_key_authorization` for per-edge tokens (resolved by token shape: `edge_id` present → token key, absent → org key) — then expiry/skew, scope (`ipfs_pin`), optional audience/action and `payload_hash` bindings. **Note:** the pinned gateway `0.2.1` performs real XMSS pin-token signature verification — there is no stub. |
 | `edge_commit` events | sead-core | Every `edge_commit` envelope is XMSS-signature-verified against the referenced edge authorization in the `edge_keys` projection; a bad signature is rejected fail-closed with `ERR_INVALID_SIGNATURE` (403) and nothing is stored. |
 
 The production compose runs sead-core **without** `--fake-verification`. A
@@ -338,24 +338,31 @@ curl http://localhost:32001/health    # pin-replicator
 
 ### Register an organization
 
-The gateway needs to know your org's public key to verify tokens.
-Generate the genesis envelope on a **secure machine** (not the IPFS node),
-then POST it to the local sead-core via the gateway.
+The gateway needs to know your org's public keys to verify tokens: the
+**org key** (registered by `org_genesis`, verifies org-wide tokens) and each
+edge's **token key** (registered by `token_signing_key_authorization`,
+verifies per-edge pins). Generate the genesis envelope on a **secure machine**
+(not the IPFS node), then POST it to the local sead-core via the gateway.
 
 #### Which registry events this node needs
 
 | Registry event | Required? | Rationale |
 |---|---|---|
-| `org_genesis` | **Required** | Token verification resolves the org key from it — without an active genesis, no token from this org verifies on this node. |
-| `edge_authorization` | **Optional for pinning** | Verification never checks the edge registry, so pinning works without it. **Recommended** when the node participates in a replicated DAG, so all replicas hold the same events and later replication cannot diverge. |
-| `org_key_revoke` + new genesis | **Required on key rotation** | Stops this node accepting tokens signed by the old key. See [Revoking / rotating an org key](README.md#revoking--rotating-an-org-key). |
+| `org_genesis` | **Required** | Registers the org key — verifies **org-wide** tokens (no `edge_id` field). Without an active genesis, no org-wide token from this org verifies on this node. |
+| `edge_authorization` | **Required for per-edge pins** | Registers the edge key. Per-edge pins are signed by the edge's **token key**, which sead-core only accepts once the edge is authorized. Post it after `org_genesis`. ("Optional for pinning" was true only pre-1.4.0, when pins could verify with the org key.) |
+| `token_signing_key_authorization` (event 12) | **Required for per-edge pins** | Registers the edge's token key. Since 1.4.0 per-edge pin tokens are signed by the **token key**, not the org key — without this event every per-edge pin is rejected with `no_active_token_key`. Post it **after** `edge_authorization`, in order, with `dependency_refs` naming that event's id. |
+| `org_key_revoke` + new genesis | **Required on key rotation** | Stops this node accepting tokens signed by the old key. Since 1.4.3 revoking the org key **cascades permanently** to all edge and token keys of the org — per-edge tokens stop too. See [Revoking / rotating an org key](README.md#revoking--rotating-an-org-key). |
 
-> **What verification actually checks:** the org key (resolved from
-> `org_genesis`) → signature → expiry/skew → scope → optional
-> audience/action and `payload_hash` bindings. The edge registry is **never**
-> consulted — this is why `edge_authorization` is optional for pinning here.
-> (The pinned gateway `0.2.0` performs real XMSS signature verification — see
-> [Verification posture](#verification-posture).)
+> **What verification actually checks:** the signing key — org-wide tokens
+> resolve the org key from `org_genesis`; per-edge tokens (token `edge_id`
+> field present) resolve the edge's token key from
+> `token_signing_key_authorization` — then signature → expiry/skew → scope →
+> optional audience/action and `payload_hash` bindings. Since 1.4.0 the edge
+> registry **is** consulted for per-edge pins — this is why
+> `edge_authorization` and `token_signing_key_authorization` are required for
+> them, in that order after genesis. The org-key path is valid **only** for
+> org-wide tokens. (The pinned gateway `0.2.1` performs real XMSS signature
+> verification — see [Verification posture](#verification-posture).)
 
 #### Generate the envelope (on a secure machine)
 

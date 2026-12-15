@@ -22,7 +22,15 @@
 #      curl -X POST http://localhost:30080/events \
 #        -H "Content-Type: application/cbor" \
 #        --data-binary @edge_auth.cbor
-#   3. Verify: curl http://localhost:30080/orgs/<org_id_hex>
+#   3. Register TokenSigningKeyAuthorization (event 12) — REQUIRED for per-edge
+#      pins since SEAD 1.4.0 (per-edge pin tokens are signed by the edge's token
+#      key; without this event they are rejected with no_active_token_key). Post
+#      it after step 2, with dependency_refs naming the edge_authorization event
+#      id:
+#      curl -X POST http://localhost:30080/events \
+#        -H "Content-Type: application/cbor" \
+#        --data-binary @token_key_auth.cbor
+#   4. Verify: curl http://localhost:30080/orgs/<org_id_hex>
 #
 # Go Gateway migration phase 4.4: sead-core is gRPC-only (no public HTTP port). The gateway is the
 # single entry point: it serves /auth/verify (collapsed from auth-service) and
@@ -39,7 +47,7 @@ name: stardome-ipfs
 
 services:
   sead-core:
-    image: ghcr.io/stardome-technology/stardome-sead/sead-core:1.4.2@sha256:bdcca922c06210b09f22252a4775e339b68e02b347ad128ad35f754232976b5c
+    image: ghcr.io/stardome-technology/stardome-sead/sead-core:1.4.3@sha256:da556ebcb5ac370b9d4e1ca4bda45ab1a7a070b12f2d0eee297cead5f6ce4f38
     restart: unless-stopped
     # No public ports — gRPC-only, reachable on sead-network via the gateway
     volumes:
@@ -64,8 +72,10 @@ services:
     environment:
       # No SEAD_AUTH_SECRET is set here BY DESIGN: the bearer layer is left
       # open so Nginx can be the public entry (443) and enforce auth via
-      # auth_request -> gateway /auth/verify using a CBOR auth token (org
-      # XMSS-signed). Cross-org trust comes from the SEAD DAG (org/edge
+      # auth_request -> gateway /auth/verify using a CBOR auth token
+      # (XMSS-signed — by the org key for org-wide tokens, or by the edge's
+      # token key for per-edge tokens; sead-core resolves org, edge AND token
+      # keys). Cross-org trust comes from the SEAD DAG (org/edge/token
       # authorization events), not a shared transport token.
       - GATEWAY_TLS_ENABLED=false
       - GATEWAY_AUTH_ENABLED=true
@@ -109,7 +119,7 @@ services:
   # host.docker.internal (172.17.0.1) cannot reach IPFS, which binds
   # loopback-only (/ip4/127.0.0.1/tcp/5001).
   pin-replicator:
-    image: ghcr.io/stardome-technology/stardome-sead/pin-replicator:1.4.2@sha256:93cb24aa35d91767c06effd32b2e149288a95b2e10d3779412d51dc297cc21ab
+    image: ghcr.io/stardome-technology/stardome-sead/pin-replicator:1.4.3@sha256:0b813fbd47650ed491ad692fcd29a00c328c472e777ea0e32def1cd647093079
     restart: unless-stopped
     network_mode: host
     volumes:
