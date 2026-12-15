@@ -34,6 +34,7 @@ security hardening, connection management, and garbage collection tuning.
 
 See the **[setup guide](SETUP.md)** for step-by-step provisioning
 instructions (Nginx, Kubo, Docker, auth stack deployment).
+For what this node actually verifies, see **[Verification posture](SETUP.md#verification-posture)**.
 
 ## Architecture
 
@@ -161,8 +162,9 @@ response — not a misconfiguration, and not "node down".
 
 ## SEAD Auth Stack
 
-Deploy the minimal auth stack alongside your IPFS node to validate
-tokens against org public keys registered via SEAD DAG events.
+Deploy the minimal auth stack alongside your IPFS node: the gateway gates
+pin requests at `/auth/verify` and sead-core verifies `edge_commit` events
+against edge authorizations.
 
 ```bash
 # Pull and start

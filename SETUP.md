@@ -25,6 +25,46 @@ partner nodes' IPs.
 
 ---
 
+## Verification posture
+
+The node enforces cryptographic verification at three layers. Each layer,
+its enforcing component, and what it checks:
+
+| Layer | Enforced by | What is checked |
+|---|---|---|
+| Request admission | Nginx (`auth_request`) | Only `POST /api/v0/add` and `POST /api/v0/pin/add` are proxied; every other Kubo RPC returns `403`. Each admitted request is gated by an auth subrequest to the gateway's `/auth/verify`. |
+| Pin tokens | Gateway `/auth/verify` | Resolves the org key from `org_genesis` via sead-core, then expiry/skew, scope (`ipfs_pin`), optional audience/action and `payload_hash` bindings. **Note:** the pinned gateway `0.2.0` performs real XMSS pin-token signature verification — there is no stub. |
+| `edge_commit` events | sead-core | Every `edge_commit` envelope is XMSS-signature-verified against the referenced edge authorization in the `edge_keys` projection; a bad signature is rejected fail-closed with `ERR_INVALID_SIGNATURE` (403) and nothing is stored. |
+
+The production compose runs sead-core **without** `--fake-verification`. A
+`FAKE VERIFICATION` line in `docker compose logs sead-core` means the flag
+came back — that is a regression, not normal operation.
+
+### Precondition: populated, current `edge_keys` projection
+
+Real `edge_commit` verification only works while the `edge_keys` projection
+in sead-core is populated and current — it is built from `edge_authorization`
+events and kept in sync by the replication flow. A node with an empty or
+stale projection rejects **valid** commits (loudly, with 403 — never
+silently), so audit the projection before trusting a node's verification:
+
+```bash
+# One-liner audit, per authorized edge (gateway is localhost-only in this
+# stack, so no Authorization header is needed):
+curl -s http://localhost:30080/edges/<org_id_hex>/<edge_id_hex>
+# Expected: {"status":"authorized","edge_pk_hex":"<pk>",...} where <pk>
+# equals the edge public key from that edge's edge_authorization event
+# ("MATCH"). A 404 means the projection has no active key for that edge —
+# expired, revoked, or missing — and edge_commits from it will be rejected
+# until the projection is repaired via the replication flow.
+```
+
+Run it once per authorized edge: every edge must return `authorized` with a
+matching `edge_pk_hex`, and none revoked or expired. A clean audit reads as
+`N/N MATCH`.
+
+---
+
 ## 1. Nginx reverse proxy
 
 ```bash
@@ -314,6 +354,8 @@ then POST it to the local sead-core via the gateway.
 > `org_genesis`) → signature → expiry/skew → scope → optional
 > audience/action and `payload_hash` bindings. The edge registry is **never**
 > consulted — this is why `edge_authorization` is optional for pinning here.
+> (The pinned gateway `0.2.0` performs real XMSS signature verification — see
+> [Verification posture](#verification-posture).)
 
 #### Generate the envelope (on a secure machine)
 

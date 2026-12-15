@@ -7,8 +7,8 @@ sead-core runs with `--fake-verification` (skips `edge_commit` signature
 checks, `grpc_server.cpp:948`), and the compose stack has no `restart:`
 policy (both stacks stayed down after a clean drain at ~16:27 UTC; only the
 host systemd kubo service survived). Pin-token verification is a gateway
-concern handled by `stardome-sead-gateway-private`
-`gateway-real-xmss-verification`; this change covers the node side.
+concern handled by the `gateway-real-xmss-verification` change in the private
+SEAD gateway repository; this change covers the node side.
 
 ## Goals / Non-Goals
 
