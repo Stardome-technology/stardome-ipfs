@@ -70,7 +70,7 @@ excerpts) in the PR.
 
 - [x] 4.1 When `gateway:0.2.0` (or later with real XMSS verify) is published:
       bump the compose gateway digest, same staged rollout.
-      Done: gateway 0.2.0 published (tag v0.2.0, GitLab pipeline green);
+      Done: gateway 0.2.0 published (tag v0.2.0, release pipeline green);
       `docker-compose.ipfs-auth.yml` gateway image bumped to
       `0.2.0@sha256:5043513327a4287ac317408dd127cd4f0d07b213019a0a55f034dde4153d9f17`
       (digest independently verified against the GHCR registry manifest for
