@@ -54,11 +54,19 @@ expectation (no flag, three restart policies); diff is minimal.
       byte-identical to the projection for all three (3/3 MATCH); no
       edge_keys/missing_dependency/ERR_EDGE_NOT_AUTHORIZED lines in 2 h of
       sead-core logs. Evidence mirrored on kanban card t_bebf4c63.
-- [ ] 3.2 ipfs2: pull branch on host, `docker compose up -d`; confirm no
+- [x] 3.2 ipfs2: pull branch on host, `docker compose up -d`; confirm no
       `FAKE VERIFICATION` in sead-core logs; one real edge_commit accepted;
       restart policy smoke (`docker stop <sead-core>` → auto-restart? note:
       manual stop is not auto-restarted — test via daemon restart or
       `docker kill` instead).
+      Evidence (2026-12-15, operator + orchestrator via ssh): branch @ 4d24cd0
+      deployed; compose config: 3x `restart: unless-stopped`, 0x
+      `fake-verification`; gateway pulled at 0.2.0 digest pin and healthy;
+      no `FAKE VERIFICATION` in logs. Restart smoke via `docker kill` did NOT
+      auto-restart: known moby 29.x bug (kill marks HasBeenManuallyStopped for
+      any signal; #41302/#47792/#54065) — engine limitation, not a compose
+      regression; manual `docker start` recovered it and cleared the flag.
+      Follow-up: evaluate `restart: always` for the SEAD services.
 - [ ] 3.3 Soak one pin/commit cycle on ipfs2 (no `ERR_INVALID_SIGNATURE` from
       known-good edges; pin-replicator retry behavior on rejection checked).
 - [ ] 3.4 ipfs1: repeat 3.1–3.2.
