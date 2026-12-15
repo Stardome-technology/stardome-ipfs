@@ -57,7 +57,7 @@ services:
       - sead-network
 
   gateway:
-    image: ghcr.io/stardome-technology/stardome-sead-gateway:0.1.0@sha256:5f9046952a2f3c7bd789996ef8c473659d53973447da099111a4b66ce185414f
+    image: ghcr.io/stardome-technology/stardome-sead-gateway:0.2.0@sha256:5043513327a4287ac317408dd127cd4f0d07b213019a0a55f034dde4153d9f17
     restart: unless-stopped
     ports:
       - "127.0.0.1:30080:30080"
