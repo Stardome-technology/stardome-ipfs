@@ -6,6 +6,12 @@
       sead-core command (line ~49).
 - [ ] 1.2 Add `restart: unless-stopped` to sead-core, pin-replicator, gateway.
 - [ ] 1.3 `docker compose config` renders clean; compose lint in review.
+      Verified: `docker compose -f docker-compose.ipfs-auth.yml config` exits 0
+      with empty stderr; rendered output contains no `--fake-verification` and
+      exactly three `restart: unless-stopped` (sead-core, gateway,
+      pin-replicator). yamllint (relaxed) flags only findings already present on
+      the base revision (long pinned-digest lines, missing final newline);
+      nothing introduced by 1.1/1.2.
 
 **Quality gate 1:** `docker compose config` on the changed file matches
 expectation (no flag, three restart policies); diff is minimal.
