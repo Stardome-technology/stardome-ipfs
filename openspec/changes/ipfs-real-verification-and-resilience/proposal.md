@@ -8,12 +8,12 @@ The IPFS nodes (`ipfs.stardome.cloud`, `ipfs2.stardome.cloud`) currently verify
 1. `sead-core` runs with `--fake-verification` (compose line 49, present since
    stack creation, **no documented rationale**): every accepted `edge_commit`
    logs `FAKE VERIFICATION: skipping signature check`
-   (`stardome-sead-private` `grpc_server.cpp:948`). The real verifier path
+   (`grpc_server.cpp:948` in the private SEAD core repository). The real verifier path
    exists and the `edge_keys` projection is populated and audited clean
    (2026-12-14: 3/3 edges MATCH on both nodes) — the flag is a development
    shortcut, not a design decision.
-2. The gateway's XMSS verifier is a stub (fixed by
-   `stardome-sead-gateway-private` change `gateway-real-xmss-verification`).
+2. The gateway's XMSS verifier is a stub (fixed by the
+   `gateway-real-xmss-verification` change in the private SEAD gateway repository).
 
 Additionally, the compose stack has **no `restart:` policy**: on 2026-12-14
 both stacks exited cleanly (~16:27 UTC, no crash, no reboot) and stayed down —
@@ -54,5 +54,5 @@ the whole SEAD stack with it until someone runs `docker compose up -d` by hand.
   breakage expected — but a node with an empty/stale `edge_keys` projection
   would reject valid commits, hence the documented precondition and the
   staged rollout (ipfs2 first).
-- Companion: `stardome-sead-gateway-private` `gateway-real-xmss-verification`
-  (pin-token verification); this change's gateway bump depends on it.
+- Companion: `gateway-real-xmss-verification` in the private SEAD gateway
+  repository (pin-token verification); this change's gateway bump depends on it.

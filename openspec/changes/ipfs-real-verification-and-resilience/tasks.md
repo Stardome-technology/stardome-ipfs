@@ -53,7 +53,7 @@ expectation (no flag, three restart policies); diff is minimal.
       `GET /edges/<org>/<edge>` returns `status:"authorized"` with `edge_pk_hex`
       byte-identical to the projection for all three (3/3 MATCH); no
       edge_keys/missing_dependency/ERR_EDGE_NOT_AUTHORIZED lines in 2 h of
-      sead-core logs. Evidence mirrored on kanban card t_bebf4c63.
+      sead-core logs.
 - [x] 3.2 ipfs2: pull branch on host, `docker compose up -d`; confirm no
       `FAKE VERIFICATION` in sead-core logs; one real edge_commit accepted;
       restart policy smoke (`docker stop <sead-core>` → auto-restart? note:
