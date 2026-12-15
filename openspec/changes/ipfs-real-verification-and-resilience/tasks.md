@@ -76,7 +76,18 @@ expectation (no flag, three restart policies); diff is minimal.
       ERR_INVALID_SIGNATURE / ERR_EDGE_NOT_AUTHORIZED / rejection lines in
       any service log since rollout; 5m verify passes clean. No rejection
       occurred, so retry-on-rejection path not exercised (none triggered).
-- [ ] 3.4 ipfs1: repeat 3.1–3.2.
+- [x] 3.4 ipfs1: repeat 3.1–3.2.
+      Evidence (2026-12-15, orchestrator via ssh): audit — edge_keys
+      projection 3 rows, 0 revoked, 0 expired (id 3 not_after=0 = no
+      expiry), 0 ERR_* lines in 2 h of sead-core logs. Rollout — branch
+      @ d7660cd, compose config 3x `restart: unless-stopped` / 0x
+      `fake-verification`; gateway pulled at 0.2.0 digest pin, all
+      containers healthy; no `FAKE VERIFICATION` in logs. Kill smoke
+      reproduced the moby 29.x docker-kill/unless-stopped engine bug
+      (same as ipfs2), recovered via `docker start`. Note: first pull
+      failed `denied` due to stale /root/.docker/config.json ghcr creds
+      on ipfs1 (public images must pull anonymously); moved aside to
+      config.json.bak-2026-12-15.
 
 **Quality gate 3:** both nodes running real verification, evidence (log
 excerpts) in the PR.
