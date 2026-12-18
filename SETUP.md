@@ -33,7 +33,7 @@ its enforcing component, and what it checks:
 | Layer | Enforced by | What is checked |
 |---|---|---|
 | Request admission | Nginx (`auth_request`) | Only `POST /api/v0/add` and `POST /api/v0/pin/add` are proxied; every other Kubo RPC returns `403`. Each admitted request is gated by an auth subrequest to the gateway's `/auth/verify`. |
-| Pin tokens | Gateway `/auth/verify` | Resolves the signing key from sead-core — the **org key** from `org_genesis` for org-wide tokens, or the edge's **token key** from `token_signing_key_authorization` for per-edge tokens (resolved by token shape: `edge_id` present → token key, absent → org key) — then expiry/skew, scope (`ipfs_pin`), optional audience/action and `payload_hash` bindings. **Note:** the pinned gateway `0.2.1` performs real XMSS pin-token signature verification — there is no stub. |
+| Pin tokens | Gateway `/auth/verify` | Resolves the signing key from sead-core — the **org key** from `org_genesis` for org-wide tokens, or the edge's **token key** from `token_signing_key_authorization` for per-edge tokens (resolved by token shape: `edge_id` present → token key, absent → org key) — then expiry/skew, scope (`ipfs_pin`), optional audience/action and `payload_hash` bindings. **Note:** the pinned gateway `0.2.2` performs real XMSS pin-token signature verification — there is no stub. |
 | `edge_commit` events | sead-core | Every `edge_commit` envelope is XMSS-signature-verified against the referenced edge authorization in the `edge_keys` projection; a bad signature is rejected fail-closed with `ERR_INVALID_SIGNATURE` (403) and nothing is stored. |
 
 The production compose runs sead-core **without** `--fake-verification`. A
@@ -365,7 +365,7 @@ verifies per-edge pins). Generate the genesis envelope on a **secure machine**
 > registry **is** consulted for per-edge pins — this is why
 > `edge_authorization` and `token_signing_key_authorization` are required for
 > them, in that order after genesis. The org-key path is valid **only** for
-> org-wide tokens. (The pinned gateway `0.2.1` performs real XMSS signature
+> org-wide tokens. (The pinned gateway `0.2.2` performs real XMSS signature
 > verification — see [Verification posture](#verification-posture).)
 
 #### Generate the envelope (on a secure machine)
